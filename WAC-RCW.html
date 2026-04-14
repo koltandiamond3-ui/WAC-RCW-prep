@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Washington WAC/RCW Jurisprudence Exam 2026</title>
+    <style>
+        :root { --primary: #004d40; --accent: #d32f2f; --bg: #f0f4f8; --flagged: #ffca28; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--bg); color: #333; max-width: 850px; margin: 0 auto; padding: 20px; }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--primary); margin-bottom: 15px; padding-bottom: 10px; }
+        .timer { font-size: 1.6rem; font-weight: bold; color: var(--accent); font-family: monospace; }
+        .nav-status { margin-bottom: 15px; display: flex; flex-wrap: wrap; gap: 5px; }
+        .q-dot { width: 25px; height: 25px; border-radius: 4px; border: 1px solid #ccc; background: white; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s; }
+        .q-dot.active { border: 2px solid var(--primary); background: #b2dfdb; transform: scale(1.1); }
+        .q-dot.flagged { background: var(--flagged); border-color: #f57f17; }
+        .card { background: white; padding: 35px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); margin-bottom: 20px; position: relative; min-height: 380px; }
+        .flag-btn { position: absolute; top: 15px; right: 15px; background: #fff; border: 1px solid #ccc; padding: 8px 12px; cursor: pointer; border-radius: 4px; font-size: 0.9rem; }
+        .flag-btn.is-flagged { background: var(--flagged); font-weight: bold; }
+        .q-text { font-size: 1.3rem; font-weight: 600; margin-bottom: 25px; line-height: 1.4; padding-right: 80px; }
+        .option { display: block; background: #fdfdfd; padding: 15px; margin: 10px 0; border-radius: 8px; cursor: pointer; border: 2px solid #eee; font-size: 1.05rem; transition: 0.2s; }
+        .option:hover { border-color: #80cbc4; background: #fafafa; }
+        .option.selected { background: #e0f2f1; border-color: var(--primary); font-weight: bold; }
+        .controls { display: flex; gap: 10px; margin-top: 20px; }
+        .btn { flex: 1; padding: 16px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 1rem; color: white; transition: 0.3s; }
+        .btn-next { background: var(--primary); }
+        .btn-back { background: #546e7a; }
+        .btn-end { background: #b0bec5; max-width: 100px; color: #333; }
+        .btn:hover { filter: brightness(1.1); }
+        #review-screen { display: none; }
+        .review-item { border-bottom: 2px solid #eee; padding: 25px 0; }
+        .ref-tag { background: #e8f5e9; color: #2e7d32; padding: 4px 8px; border-radius: 4px; font-weight: bold; font-size: 0.85rem; }
+    </style>
+</head>
+<body>
+
+<div id="test-container">
+    <div class="header">
+        <div>
+            <h2 style="margin:0; color:var(--primary);">WA Electrical Law (WAC/RCW)</h2>
+            <small id="q-progress">Loading Jurisprudence Exam...</small>
+        </div>
+        <div class="timer" id="timer">01:00:00</div>
+    </div>
+    <div class="nav-status" id="nav-dots"></div>
+    <div class="card">
+        <button class="flag-btn" id="flag-btn" onclick="toggleFlag()">Flag Question</button>
+        <div class="q-text" id="question">Preparing law database...</div>
+        <div id="options-container"></div>
+        <div class="controls">
+            <button class="btn btn-back" id="back-btn" onclick="handleBack()">← Back</button>
+            <button class="btn btn-next" id="next-btn" onclick="handleNext()">Next →</button>
+            <button class="btn btn-end" onclick="confirmEnd()">End</button>
+        </div>
+    </div>
+</div>
+
+<div id="review-screen">
+    <div style="text-align: center; background: white; padding: 30px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.05);">
+        <h1 id="final-score" style="margin:0; font-size: 3rem; color: var(--primary);">0%</h1>
+        <p id="raw-score" style="font-size: 1.2rem; color: #666;">0 / 17 Correct</p>
+        <p><i>Note: 70% is required to pass the state exam.</i></p>
+    </div>
+    <div class="card" id="review-list" style="min-height: auto;"></div>
+    <div style="text-align:center; margin-bottom: 50px;">
+        <button class="btn btn-next" style="width:250px;" onclick="location.reload()">Start New Session</button>
+    </div>
+</div>
+
+<script>
+const questionBank = [
+    { q: "Which state agency is responsible for the administration and enforcement of electrical laws (RCW 19.28)?", a: "Department of Labor and Industries", o: ["Department of Licensing", "Department of Labor and Industries", "Electrical Board of Washington", "Utilities and Transportation Commission"], r: "RCW 19.28.011" },
+    { q: "If an electrical administrator quits, the contractor must notify the department within ___ days.", a: "10 days", o: ["3 days", "10 days", "15 days", "30 days"], r: "WAC 296-46B-920" },
+    { q: "When an administrator dies, how many days does the contractor have to replace them?", a: "180 days", o: ["30 days", "90 days", "120 days", "180 days"], r: "RCW 19.28.061" },
+    { q: "An appeal to a citation or fine must be filed with L&I within ___ days.", a: "20 days", o: ["10 days", "15 days", "20 days", "30 days"], r: "RCW 19.28.131" },
+    { q: "What is the cost of an appeal for an electrical citation?", a: "$200", o: ["$50", "$100", "$200", "$500"], r: "WAC 296-46B-915" },
+    { q: "The Washington State Electrical Board is composed of how many members?", a: "15 members", o: ["9 members", "12 members", "15 members", "18 members"], r: "RCW 19.28.311" },
+    { q: "A citation for a violation of RCW 19.28 remains on an individual's record for how many years?", a: "3 years", o: ["1 year", "3 years", "5 years", "10 years"], r: "WAC 296-46B" },
+    { q: "Electrical inspections are generally required to be performed within ___ hours of request (excluding weekends).", a: "48 hours", o: ["24 hours", "48 hours", "72 hours", "5 business days"], r: "RCW 19.28.101" },
+    { q: "How many hours of continuing education per year is a journey level electrician required to complete?", a: "8 hours", o: ["4 hours", "8 hours", "12 hours", "24 hours"], r: "WAC 296-46B-970" },
+    { q: "An electrical training certificate (apprentice card) must be renewed every ___ years.", a: "2 years", o: ["1 year", "2 years", "3 years", "5 years"], r: "WAC 296-46B-940" },
+    { q: "A person caught cheating on an electrical exam in Washington must wait ___ to re-test.", a: "11 months", o: ["30 days", "6 months", "11 months", "12 months"], r: "WAC 296-46B-960" },
+    { q: "What is the minimum height for a residential service meter in Washington?", a: "5 to 6 feet", o: ["4 to 5 feet", "5 to 6 feet", "determined by utility only", "No state requirement"], r: "WAC 296-46B-230" },
+    { q: "GFCI protection is NOT required for a red receptacle supplying a fire alarm in a garage, provided it has an identification plate with letters at least ___ high.", a: "1/4 inch", o: ["1/8 inch", "1/4 inch", "1/2 inch", "1 inch"], r: "WAC 296-46B-210" },
+    { q: "Per Washington rules, a 'Mini-Split HVAC' system power circuit is defined as:", a: "Not a branch circuit from outdoor units", o: ["A dedicated branch circuit", "A feeder circuit", "Not a branch circuit from outdoor units", "Auxiliary power"], r: "WAC 296-46B-100 (2026 Proposal)" },
+    { q: "What WAC section contains the table for Penalties and Fines?", a: "WAC 296-46B-915", o: ["WAC 296-46B-906", "WAC 296-46B-909", "WAC 296-46B-915", "WAC 296-46B-925"], r: "WAC 296-46B-915" },
+    { q: "If an apprentice is working without a supervising electrician on site, the ratio of apprentices to journey level electricians cannot exceed:", a: "1 to 1", o: ["1 to 1", "2 to 1", "3 to 1", "No limit"], r: "RCW 19.28.161" },
+    { q: "A licensed electrical contractor must post a bond in the amount of ___ to obtain a license.", a: "$4,000", o: ["$1,000", "$2,000", "$4,000", "$10,000"], r: "RCW 19.28.041" }
+];
+
+// Setup variables
+let activeQuestions = [...questionBank].sort(() => Math.random() - 0.5);
+let currentIdx = 0;
+let timeLeft = 60 * 60; // 60 minutes
+let selectedAnswers = new Array(17).fill(null);
+let flaggedQuestions = new Array(17).fill(false);
+
+function init() {
+    const nav = document.getElementById('nav-dots');
+    nav.innerHTML = '';
+    for(let i=0; i<17; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'q-dot';
+        dot.id = 'dot-' + i;
+        dot.innerText = i + 1;
+        dot.onclick = () => { currentIdx = i; loadQuestion(); };
+        nav.appendChild(dot);
+    }
+    loadQuestion();
+    startTimer();
+}
+
+function loadQuestion() {
+    const q = activeQuestions[currentIdx];
+    document.getElementById('q-progress').innerText = `Question ${currentIdx + 1} of 17`;
+    document.getElementById('question').innerText = q.q;
+    
+    document.querySelectorAll('.q-dot').forEach(d => d.classList.remove('active'));
+    document.getElementById('dot-' + currentIdx).classList.add('active');
+
+    const fBtn = document.getElementById('flag-btn');
+    fBtn.className = flaggedQuestions[currentIdx] ? 'flag-btn is-flagged' : 'flag-btn';
+    fBtn.innerText = flaggedQuestions[currentIdx] ? '🚩 Flagged' : 'Flag Question';
+
+    const container = document.getElementById('options-container');
+    container.innerHTML = '';
+    
+    q.o.forEach(opt => {
+        const div = document.createElement('div');
+        div.className = 'option' + (selectedAnswers[currentIdx] === opt ? ' selected' : '');
+        div.innerText = opt;
+        div.onclick = () => { 
+            selectedAnswers[currentIdx] = opt; 
+            document.getElementById('dot-'+currentIdx).style.background = '#e0f2f1';
+            loadQuestion(); 
+        };
+        container.appendChild(div);
+    });
+}
+
+function handleNext() { if (currentIdx < 16) { currentIdx++; loadQuestion(); } else { confirmEnd(); } }
+function handleBack() { if (currentIdx > 0) { currentIdx--; loadQuestion(); } }
+function toggleFlag() { 
+    flaggedQuestions[currentIdx] = !flaggedQuestions[currentIdx];
+    document.getElementById('dot-' + currentIdx).classList.toggle('flagged');
+    loadQuestion();
+}
+function confirmEnd() { if(confirm("End test and view WA Law results?")) endTest(); }
+
+function endTest() {
+    document.getElementById('test-container').style.display = 'none';
+    document.getElementById('review-screen').style.display = 'block';
+    let score = 0;
+    const list = document.getElementById('review-list');
+    list.innerHTML = "<h3 style='border-bottom:1px solid #ccc; padding-bottom:10px;'>Question Review</h3>"; 
+    
+    activeQuestions.forEach((q, i) => {
+        const correct = selectedAnswers[i] === q.a;
+        if(correct) score++;
+        list.innerHTML += `<div class="review-item">
+            ${flaggedQuestions[i] ? '<span style="color:orange"><b>[FLAGGED]</b></span> ' : ''}
+            <b>Q${i+1}: ${q.q}</b><br><br>
+            Your Answer: <span style="color:${correct?'green':'red'}">${selectedAnswers[i] || 'No Answer'}</span><br>
+            Correct Answer: <b>${q.a}</b><br>
+            <span class="ref-tag">Reference: ${q.r}</span>
+        </div>`;
+    });
+    const finalPct = Math.round((score/17)*100);
+    document.getElementById('final-score').innerText = finalPct + "%";
+    document.getElementById('final-score').style.color = finalPct >= 70 ? "#2e7d32" : "#d32f2f";
+    document.getElementById('raw-score').innerText = score + " / 17 Correct";
+    window.scrollTo(0,0);
+}
+
+function startTimer() {
+    const timerInterval = setInterval(() => {
+        if(timeLeft > 0) {
+            timeLeft--;
+            let m = Math.floor(timeLeft/60), s = timeLeft%60;
+            document.getElementById('timer').innerText = `${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+            if(timeLeft < 300) document.getElementById('timer').style.color = "red";
+        } else {
+            clearInterval(timerInterval);
+            endTest();
+        }
+    }, 1000);
+}
+
+window.onload = init;
+</script>
+</body>
+</html>
